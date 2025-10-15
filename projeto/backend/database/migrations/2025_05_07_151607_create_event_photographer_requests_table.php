@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('event_photographer_requests', function (Blueprint $table) {
+            $table->id();
+
+            $table->enum('status', ['pending', 'accepted', 'rejected'])->default('pending')->comment('Status da solicitação: pending = aguardando, accepted = aprovado, rejected = recusado');
+
+            $table->foreignId('event_id')->constrained()->onDelete('cascade')->comment('Evento ao qual o fotógrafo está solicitando participação');
+
+            $table->foreignId('photographer_id')->constrained()->onDelete('cascade')->comment('Fotógrafo que fez a solicitação para participar');
+
+            $table->timestamps();
+            $table->unique(['event_id', 'photographer_id'], 'unique_event_photographer');
+        });
+
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('event_photographer_requests');
+    }
+};

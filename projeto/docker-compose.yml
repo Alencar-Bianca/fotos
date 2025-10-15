@@ -1,0 +1,75 @@
+
+version: '3.8'
+
+services:
+  laravel_app:
+    platform: linux/x86_64
+    build: ./backend
+    container_name: laravel_app
+    restart: unless-stopped
+    volumes:
+      - app_data:/var/www
+      - ./backend/app:/var/www/app
+      - ./backend/.scribe:/var/www/.scribe
+      - ./backend/database:/var/www/database
+      - ./backend/resources:/var/www/resources
+      - ./backend/routes:/var/www/routes
+      - ./backend/storage:/var/www/storage
+      - ./backend/bootstrap:/var/www/bootstrap
+      - ./backend/public:/var/www/public
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /var/www
+    networks:
+      - laravel_eleven_app_network
+
+  laravel_webserver:
+    platform: linux/x86_64
+    image: nginx:alpine
+    container_name: laravel_webserver_container
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    depends_on:
+      - laravel_app
+    volumes:
+      - ./docker-compose/nginx/:/etc/nginx/conf.d
+      - app_data:/var/www
+      - ./backend/app:/var/www/app
+      - ./backend/.scribe:/var/www/.scribe
+      - ./backend/database:/var/www/database
+      - ./backend/resources:/var/www/resources
+      - ./backend/routes:/var/www/routes
+      - ./backend/storage:/var/www/storage
+      - ./backend/bootstrap:/var/www/bootstrap
+      - ./backend/public:/var/www/public
+    networks:
+      - laravel_eleven_app_network
+
+  db:
+    platform: linux/x86_64
+    image: mysql:8.0.21
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=project
+    container_name: db_container
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      retries: 10
+    ports:
+      - "3337:3306"
+    volumes:
+      - laravel_eleven_mysql_data:/var/lib/mysql
+    networks:
+      - laravel_eleven_app_network
+
+volumes:
+  app_data:
+  laravel_eleven_mysql_data:
+    driver: local
+
+networks:
+  laravel_eleven_app_network:
+    driver: bridge
